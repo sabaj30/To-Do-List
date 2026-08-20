@@ -19,5 +19,8 @@
 
         public static Error Conflict(string message) =>
             new(ApplicationErrorCodes.Conflict, message);
+
+        public static Error ServerError(string message) =>
+        new(ApplicationErrorCodes.ServerError, message);
     }
 }

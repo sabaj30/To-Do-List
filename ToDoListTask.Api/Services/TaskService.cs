@@ -26,14 +26,14 @@ namespace ToDoListTask.Api.Services
                         IsCompleted = t.IsCompleted,
                         DueDate = t.DueDate
                     })
-                    .ToListAsync();
+                    .ToListAsync(cancellationToken);
 
             return Result<List<TaskDTO>>.Success(result);
         }
 
         public async Task<Result<TaskDTO>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
         {
-             var result = await _context.Tasks
+            var result = await _context.Tasks
             .AsNoTracking()
             .Where(x => x.Id == id)
             .Select(x => new TaskDTO
@@ -43,14 +43,32 @@ namespace ToDoListTask.Api.Services
                 IsCompleted = x.IsCompleted,
                 DueDate = x.DueDate
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
 
+            if (result == null) 
+            {
+                return Result<TaskDTO>.Failure(Error.NotFound("تسکی با این شناسه وجود ندارد"));
+            }
             return Result<TaskDTO>.Success(result);
         }
 
         public async Task<Result<TaskDTO>> CreateAsync(CreateTaskDTO dto, CancellationToken cancellationToken)
         {
-                var task = new ToDoItem
+            if (dto.Title is null) 
+            {
+                return Result<TaskDTO>.Failure(Error.Validation("عنوان تسک الزامی است."));
+            }
+            if (!dto.DueDate.HasValue)
+            {
+                return Result<TaskDTO>.Failure(Error.Validation("تاریخ انجام تسک الزامی است."));
+            }
+
+            if (dto.DueDate.Value < DateTime.Now)
+            {
+                return Result<TaskDTO>.Failure(Error.Validation("تاریخ انجام تسک نمی‌تواند در گذشته باشد."));
+            }
+
+            var task = new ToDoItem
                 {
                     Id = Guid.NewGuid(),
                     Title = dto.Title,
@@ -76,14 +94,25 @@ namespace ToDoListTask.Api.Services
 
         public async Task<Result> UpdateAsync(Guid id, UpdateTaskDTO dto, CancellationToken cancellationToken)
         {
-            var task = await _context.Tasks.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+            var task = await _context.Tasks
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (task is null)
-                return Result.Failure(Error.Validation(""));
+            {
+                return Result.Failure(Error.NotFound("تسکی با این شناسه وجود ندارد"));
+            }
 
-            task.Title = dto.Title;
-            task.Description = dto.Description;
-            task.IsCompleted = dto.IsCompleted;
+            if (dto.Title is not null)
+                task.Title = dto.Title;
+
+            if (dto.Description is not null)
+                task.Description = dto.Description;
+
+            if (dto.IsCompleted.HasValue)
+                task.IsCompleted = dto.IsCompleted.Value;
+
+            if (dto.DueDate.HasValue)
+                task.DueDate = dto.DueDate.Value;
 
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -94,7 +123,7 @@ namespace ToDoListTask.Api.Services
             var task = await _context.Tasks.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
             if (task is null)
-                return Result.Failure(Error.Validation(""));
+                return Result.Failure(Error.Validation("تسکی با این شناسه وجود ندارد"));
 
             _context.Tasks.Remove(task);
 

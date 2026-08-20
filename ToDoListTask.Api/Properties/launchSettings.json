@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "ToDoListTask.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:60904;http://localhost:60905"
+    }
+  }
+}

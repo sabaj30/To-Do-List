@@ -13,12 +13,21 @@
             Errors = errors ?? new List<Error>();
         }
 
-        public static Result Success() => new(true, null);
+        public static Result Success()
+            => new(true, null);
 
-        public static Result Failure(params Error[] errors) =>
-            new(false, errors.ToList());
+        public static Result Failure(params Error[] errors)
+            => new(false, errors.ToList());
+
+        public TResult Match<TResult>(
+            Func<TResult> onSuccess,
+            Func<List<Error>, TResult> onFailure)
+        {
+            return IsSuccess
+                ? onSuccess()
+                : onFailure(Errors);
+        }
     }
-
     public class Result<T> : Result
     {
         public T? Value { get; }
@@ -40,5 +49,14 @@
 
         public static new Result<T> Failure(params Error[] errors)
             => new(errors.ToList());
+
+        public TResult Match<TResult>(
+            Func<T, TResult> onSuccess,
+            Func<List<Error>, TResult> onFailure)
+        {
+            return IsSuccess
+                ? onSuccess(Value!)
+                : onFailure(Errors);
+        }
     }
 }
