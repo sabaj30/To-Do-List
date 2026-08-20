@@ -53,7 +53,7 @@ namespace ToDoListTask.Api.Contrllers
                     cancellationToken);
 
                 return result.IsSuccess
-                    ? Ok()
+                    ? NoContent()
                     : result.Errors.First().GetResponse();
             }
             catch (Exception ex)
